@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SENA - Gestión de inventarios 2026</title>
+    <!-- CDN Oficial Correcto de Chart.js -->
+    <script src="jsdelivr.net"></script>
+    <style>
+        :root { --azul-oscuro: #1A3A5F; --azul-medio: #3A7CA5; --azul-claro: #81B3D2; --azul-fondo: #F0F4F8; --blanco: #ffffff; --verde-ia: #2ec4b6; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--azul-fondo); padding: 20px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; margin:0; }
+        #pantalla-login { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: var(--azul-medio); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+        .caja-login { background: var(--blanco); padding: 35px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); text-align: center; border-top: 5px solid var(--azul-oscuro); width: 300px; }
+        .caja-login input { display: block; width: 90%; margin: 12px auto; padding: 12px; border: 1px solid #ddd; border-radius: 5px; }
+        .btn-entrar { background: var(--azul-oscuro); color: white; border: none; padding: 12px; cursor: pointer; width: 100%; font-weight: bold; border-radius: 5px; }
+        #contenido-privado { display: none; width: 100%; max-width: 1100px; margin-top: 20px; }
+        .contenedor { background-color: var(--blanco); padding: 30px; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,50,100,0.1); width: 100%; box-sizing: border-box; }
+        .header-personalizado { text-align: center; border-bottom: 3px solid var(--azul-medio); margin-bottom: 25px; padding-bottom: 15px; }
+        .formulario { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 25px; padding: 20px; background-color: #f0f7ff; border-radius: 10px; border: 1px solid var(--azul-claro); }
+        input { padding: 10px; border: 1px solid var(--azul-claro); border-radius: 6px; }
+        .btn-guardar { background-color: var(--azul-medio); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; padding: 10px; }
+        .panel-ia { background: linear-gradient(135deg, #e0fcf9 0%, #ffffff 100%); padding: 20px; border-radius: 10px; border: 2px solid var(--verde-ia); margin-bottom: 25px; box-shadow: 0 4px 12px rgba(46, 196, 182, 0.15); }
+        .badge-ia { background-color: var(--verde-ia); color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; text-transform: uppercase; display: inline-block; margin-bottom: 10px; }
+        .seccion-busqueda { display: flex; gap: 10px; margin-bottom: 20px; }
+        #inputBusqueda { flex-grow: 1; border: 2px solid var(--azul-claro); padding: 12px; border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { background-color: var(--azul-claro); color: white; padding: 12px; text-align: left; }
+        td { padding: 10px; border-bottom: 1px solid #eef2f5; }
+        .vencido { background-color: #ffb3b3 !important; }
+        .stock-bajo { background-color: #ffe4b3 !important; }
+        .resumen-total { background-color: var(--azul-oscuro); color: white; padding: 18px; border-radius: 10px; margin-top: 25px; text-align: right; font-size: 1.3rem; }
+        #seccion-firmas { display: none; margin-top: 50px; justify-content: space-around; }
+        .bloque-firma { width: 200px; border-top: 2px solid #333; padding-top: 10px; text-align: center; font-weight: bold; }
+        .btn-tabla { border: none; padding: 5px 8px; border-radius: 4px; cursor: pointer; color: white; margin-right: 2px; }
+        @media print {
+            .btn-cerrar, .formulario, .contenedor-grafico, .seccion-busqueda, .acciones-btns, th:last-child, td:last-child, .panel-ia, button { display: none !important; }
+            #seccion-firmas { display: flex !important; }
+            .contenedor { box-shadow: none; border: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="pantalla-login">
+        <div class="caja-login">
+            <h2 style="color: var(--azul-oscuro);">SENA Inventario</h2>
+            <input type="text" id="usuario" placeholder="Usuario" value="admin">
+            <input type="password" id="password" placeholder="Contraseña" value="sena2026">
+            <button class="btn-entrar" onclick="validarAcceso()">Entrar</button>
+            <p id="error" style="color: #d9534f; display: none; margin-top: 10px;">Acceso denegado</p>
+        </div>
+    </div>
+
+    <div id="contenido-privado">
+        <button onclick="location.reload()" style="background:#d9534f; color:white; border:none; padding:8px 15px; border-radius:5px; cursor:pointer; float:right;">Salir</button>
+        
+        <div class="contenedor">
+            <div class="header-personalizado">
+                <h1>GESTIÓN DE INVENTARIOS 2026</h1>
+                <p>Responsable: Cesar E GuepePrieto</p>
+                <div id="fecha-reporte" style="font-weight: bold;"></div>
+            </div>
+
+            <div class="panel-ia" id="panelIA">
+                <span class="badge-ia">🤖 Insights de IA Local</span>
+                <div id="analisis-ia" style="font-size: 0.95rem; color: #333; line-height: 1.5;">Ingresa productos para generar un diagnóstico financiero predictivo automático.</div>
+            </div>
+
+            <div class="formulario">
+                <input type="hidden" id="edit-id">
+                <input type="text" id="nombre" placeholder="Producto" oninput="asistentePredictivoIA(this.value)">
+                <input type="text" id="categoria" placeholder="Categoría">
+                <input type="number" id="cantidad" placeholder="Cant.">
+                <input type="number" id="precio" placeholder="Precio ($)">
+                <input type="date" id="fechaVence">
+                <input type="text" id="ubicacion" placeholder="Estante / Pasillo">
+                <button class="btn-guardar" id="btn-accion" onclick="agregarProducto()">Guardar</button>
+            </div>
+
+            <div class="contenedor-grafico" style="max-width: 200px; margin: 0 auto 20px;"><canvas id="graficoCategorias"></canvas></div>
+
+            <div class="seccion-busqueda">
+                <input type="text" id="inputBusqueda" onkeyup="filtrarProductos()" placeholder="🔍 Buscar por producto, categoría o ubicación...">
+                <button onclick="document.getElementById('inputBusqueda').value=''; filtrarProductos()" style="padding:10px; border-radius:8px; cursor:pointer;">Limpiar</button>
+            </div>
+            
+            <div class="acciones-btns" style="margin-bottom: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
+                <button onclick="prepararImpresion()" style="background:#00324D; color:white; padding:10px 15px; border:none; border-radius:5px; cursor:pointer;">🖨️ PDF / Imprimir</button>
+                <button onclick="guardarExcelEscritorioIA()" style="background:#2ec4b6; color:white; padding:10px 15px; border:none; border-radius:5px; cursor:pointer; font-weight:bold;">📊 Guardar Excel (.CSV) en Escritorio</button>
+                <input type="file" id="importFile" onchange="importarDatos(event)" style="display:none" accept=".json">
+                <button onclick="document.getElementById('importFile').click()" style="background:#6f42c1; color:white; padding:10px 15px; border:none; border-radius:5px; cursor:pointer;">📂 Cargar Respaldo</button>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Registro</th><th>Producto</th><th>Categoría</th><th>Cant.</th><th>Precio</th><th>Vence</th><th>Ubicación</th><th>Total</th><th class="acciones-btns">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="cuerpoTabla"></tbody>
+            </table>
+
+            <div class="resumen-total" id="granTotal">Total: $0</div>
+
+            <div id="seccion-firmas">
+                <div class="bloque-firma">Firma Responsable<br><small>Cesar E GuepePrieto</small></div>
+                <div class="bloque-firma">Firma Instructor<br><small>SENA - Etapa Productiva</small></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let miGrafico = null;
+        const CLAVE = "inventario_sena_db";
+        let productos = [];
+
+        const modeloPrediccionCategorias = {
+            tecnologia: ['laptop', 'mouse', 'teclado', 'pantalla', 'monitor', 'cable', 'usb', 'disco', 'computador', 'ram'],
+            papeleria: ['resma', 'papel', 'lapicero', 'cuaderno', 'marcador', 'tinta', 'carpeta', 'borrador', 'regla'],
+            aseo: ['jabon', 'escoba', 'limpiador', 'desinfectante', 'toalla', 'cloro', 'bolsas'],
+            cafeteria: ['cafe', 'azucar', 'vasos', 'galletas', 'agua', 'aromaticas', 'cucharas']
+        };
+
+        try {
+            productos = JSON.parse(localStorage.getItem(CLAVE)) || [];
+        } catch (e) {
+            productos = [];
+        }
+
+        function validarAcceso() {
+            if(document.getElementById('usuario').value === "admin" && document.getElementById('password').value === "sena2026") {
+                document.getElementById('pantalla-login').style.display = 'none';
+                document.getElementById('contenido-privado').style.display = 'block';
+                actualizarFecha(); 
+                mostrarProductos();
+                actualizarGrafico();
+                ejecutarDiagnosticoIA();
+            } else { 
+                document.getElementById('error').style.display = 'block'; 
+            }
+        }
+
+        function asistentePredictivoIA(valor) {
+            const texto = valor.toLowerCase();
+            const inputCat = document.getElementById('categoria');
+            if(!texto) return;
+            for(const [categoria, palabrasClave] of Object.entries(modeloPrediccionCategorias)) {
+                if(palabrasClave.some(palabra => texto.includes(palabra))) {
+                    inputCat.value = categoria.charAt(0).toUpperCase() + categoria.slice(1);
+                    return;
+                }
+            }
+        }
+
+        function ejecutarDiagnosticoIA() {
+            const contenedorIA = document.getElementById('analisis-ia');
+            if(productos.length === 0) {
+                contenedorIA.innerHTML = "<strong>Estado del Sistema:</strong> Sin datos suficientes. Agregue registros para habilitar el análisis por Inteligencia Artificial.";
+                return;
+            }
+
+            let stockCritico = 0;
+            let productosVencidos = 0;
+            let valorFinanciero = 0;
+            const hoy = new Date().toISOString().split('T');
+
+            productos.forEach(p => {
+                valorFinanciero += (p.can * p.pre);
+                if(p.can <= 3) stockCritico++;
+                if(p.fec !== "N/A" && p.fec < hoy) productosVencidos++;
+            });
+
+            let sugerenciaFinanciera = "Operación financiera equilibrada.";
+            if(valorFinanciero > 10000000) sugerenciaFinanciera = "Activos elevados detectados. Se sugerirá auditoría física.";
+            
+            let alertaStock = "Nivel de abastecimiento óptimo en bodega.";
+            if(stockCritico > 0) alertaStock = `Acción requerida: Tienes <strong>${stockCritico}</strong> insumos en umbral crítico (≤ 3 unidades).`;
+
+            let alertaFechas = "Sin novedades de caducidad en el inventario.";
+            if(productosVencidos > 0) alertaFechas = `Peligro operativo: Se detectaron <strong>${productosVencidos}</strong> productos vencidos.`;
+
+            contenedorIA.innerHTML = `
+                <strong>Resumen del Modelo Predictivo:</strong> Totalizando $${valorFinanciero.toLocaleString()} COP en activos. <br>
+                💡 <strong>Análisis de Demanda:</strong> ${alertaStock} <br>
+                ⚠️ <strong>Análisis de Riesgo:</strong> ${alertaFechas} <br>
+                📈 <strong>Recomendación Operativa:</strong> ${sugerenciaFinanciera}
+            `;
+        }
+
+        /* FUNCIÓN DE IA: Genera marca de tiempo exacta y guarda archivo CSV dinámico */
+        async function guardarExcelEscritorioIA() {
+            if (productos.length === 0) {
+                alert("No hay productos registrados para exportar.");
+                return;
+            }
+
+            let contenidoCSV = "\uFEFFRegistro;Producto;Categoria;Cantidad;Precio;Vence;Ubicacion;Total\n";
+            productos.forEach((p, idx) => {
+                contenidoCSV += `${idx + 1};"${p.nom}";"${p.cat}";${p.can};${p.pre};"${p.fec}";"${p.ubi}";${p.can * p.pre}\n`;
+            });
+
+            // Motor de cálculo de fecha y hora en tiempo real para nomenclatura automatizada
+            const ahora = new Date();
+            const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+            const dia = ahora.getDate();
+            const mesTexto = meses[ahora.getMonth()];
+            const anio = ahora.getFullYear();
+            
+            // Agrega un cero al inicio en horas y minutos si son menores a 10
+            const horas = String(ahora.getHours()).padStart(2, '0');
+            const minutos = String(ahora.getMinutes()).padStart(2, '0');
+
+            const nombreArchivoDinamico = `reporte_${dia}_${mesTexto}_${anio}_${horas}-${minutos}.csv`;
+
+            const opcionesEstructura = {
+                suggestedName: nombreArchivoDinamico,
+                types: [{
+                    description: 'Hoja de Cálculo de Excel delimitada por comas (.csv)',
+                    accept: { 'text/csv': ['.csv'] }
+                }],
+            };
+
+            try {
+                const handleArchivo = await window.showSaveFilePicker(opcionesEstructura);
+                const writableStream = await handleArchivo.createWritable();
+                
+                await writableStream.write(contenidoCSV);
+                await writableStream.close();
+                
+                alert(`Reporte cronológico [${nombreArchivoDinamico}] exportado con éxito.`);
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    console.error(error);
+                    const blob = new Blob([contenidoCSV], { type: 'text/csv;charset=utf-8;' });
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.setAttribute("download", nombreArchivoDinamico);
+                    link.click();
+                }
+            }
+        }
+
+        function actualizarFecha() {
+            const hoy = new Date();
+            const opciones = { year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('fecha-reporte').innerText = "Fecha de Reporte: " + hoy.toLocaleDateString('es-ES', opciones);
+        }
+
+        function guardarDatos() {
+            localStorage.setItem(CLAVE, JSON.stringify(productos));
+            actualizarGrafico();
+            ejecutarDiagnosticoIA();
+        }
+
+        function agregarProducto() {
+            const nom = document.getElementById('nombre').value.trim();
+            const cat = document.getElementById('categoria').value.trim() || "General";
+            const can = parseInt(document.getElementById('cantidad').value);
+            const pre = parseFloat(document.getElementById('precio').value);
+            const fec = document.getElementById('fechaVence').value || "N/A";
+            const ubi = document.getElementById('ubicacion').value.trim() || "Sin Asignar";
+            const editId = document.getElementById('edit-id').value;
+
+            if(!nom || isNaN(can) || isNaN(pre)) {
+                alert("Ingrese campos válidos: Nombre, Cantidad y Precio.");
+                return;
+            }
+
+            if(editId) {
+                const idx = productos.findIndex(p => p.id == editId);
+                if(idx !== -1) productos[idx] = { id: parseInt(editId), nom, cat, can, pre, fec, ubi };
+            } else {
+                productos.push({ id: Date.now(), nom, cat, can, pre, fec, ubi });
+            }
+
+            guardarDatos();
+            limpiarFormulario();
+            mostrarProductos();
+        }
+
+        function mostrarProductos(filtrados = productos) {
+            const tbody = document.getElementById('cuerpoTabla');
+            tbody.innerHTML = "";
+            let granTotal = 0;
+            const hoy = new Date().toISOString().split('T');
+
+            filtrados.forEach((p, index) => {
+                const total = p.can * p.pre;
+                granTotal += total;
+
+                let clase = "";
+                if(p.fec !== "N/A" && p.fec < hoy) clase = "vencido";
+                else if(p.can <= 3) clase = "stock-bajo";
+
+                const tr = document.createElement('tr');
+                tr.className = clase;
+                tr.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${p.nom}</td>
+                    <td>${p.cat}</td>
+                    <td>${p.can}</td>
+                    <td>$${p.pre.toLocaleString()}</td>
+                    <td>${p.fec}</td>
+                    <td>${p.ubi}</td>
+                    <td>$${total.toLocaleString()}</td>
+                    <td class="acciones-btns">
+                        <button class="btn-tabla" style="background:#3A7CA5" onclick="editarProducto(${p.id})">✏️</button>
+                        <button class="btn-tabla" style="background:#d9534f" onclick="eliminarProducto(${p.id})">🗑️</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            document.getElementById('granTotal').innerText = `Total: $${granTotal.toLocaleString()}`;
+        }
+
+        function filtrarProductos() {
+            const txt = document.getElementById('inputBusqueda').value.toLowerCase();
+            const filtrados = productos.filter(p => 
+                p.nom.toLowerCase().includes(txt) || 
+                p.cat.toLowerCase().includes(txt) ||
+                p.ubi.toLowerCase().includes(txt)
+            );
+            mostrarProductos(filtrados);
+        }
+
+        function editarProducto(id) {
+            const p = productos.find(prod => prod.id === id);
+            if(p) {
+                document.getElementById('edit-id').value = p.id;
+                document.getElementById('nombre').value = p.nom;
+                document.getElementById('categoria').value = p.cat;
+                document.getElementById('cantidad').value = p.can;
+                document.getElementById('precio').value = p.pre;
+                document.getElementById('fechaVence').value = p.fec === "N/A" ? "" : p.fec;
+                document.getElementById('ubicacion').value = p.ubi;
+                document.getElementById('btn-accion').innerText = "Actualizar";
+            }
+        }
+
+        function eliminarProducto(id) {
+            if(confirm("¿Eliminar registro del almacén?")) {
+                productos = productos.filter(p => p.id !== id);
+                guardarDatos();
+                mostrarProductos();
+            }
+        }
+
+        function limpiarFormulario() {
+            document.getElementById('edit-id').value = "";
+            document.getElementById('nombre').value = "";
+            document.getElementById('categoria').value = "";
+            document.getElementById('cantidad').value = "";
+            document.getElementById('precio').value = "";
+            document.getElementById('fechaVence').value = "";
+            document.getElementById('ubicacion').value = "";
+            document.getElementById('btn-accion').innerText = "Guardar";
+        }
+
+        function actualizarGrafico() {
+            const canvas = document.getElementById('graficoCategorias');
+            if(!canvas || typeof Chart === 'undefined') return;
+
+            const cats = {};
+            productos.forEach(p => cats[p.cat] = (cats[p.cat] || 0) + p.can);
+
+            if(miGrafico) miGrafico.destroy();
+
+            miGrafico = new Chart(canvas.getContext('2d'), {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(cats),
+                    datasets: [{
+                        data: Object.values(cats),
+                        backgroundColor: ['#1A3A5F', '#3A7CA5', '#81B3D2', '#FFCC00', '#FF6666', '#28a745']
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+
+        function prepararImpresion() { window.print(); }
+
+        function importarDatos(e) {
+            const file = e.target.files;
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const parsed = JSON.parse(evt.target.result);
+                    if(Array.isArray(parsed)) {
+                        productos = parsed;
+                        guardarDatos();
+                        mostrarProductos();
+                        alert("Carga de respaldo JSON completada con éxito.");
+                    }
+                } catch(err) { alert("Archivo de respaldo inválido."); }
+            };
+            reader.readAsText(file);
+        }
+    </script>
+</body>
+</html>
